@@ -13,7 +13,7 @@ interface ProductSearchProps {
   priceTypeId: number | null
 }
 
-export function ProductSearch({ token, onAddToCart, priceTypeId }: ProductSearchProps) {
+export function ProductSearch({ token, onAddToCart, priceTypeId: _priceTypeId }: ProductSearchProps) {
   const [search, setSearch] = useState("")
   const [loading, setLoading] = useState(false)
   const [products, setProducts] = useState<Nomenclature[]>([])
