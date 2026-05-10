@@ -2,22 +2,33 @@ export interface Contragent {
   id: number
   name: string
   phone: string
-  loyality_card_id?: number
+  phone_code?: string
+  contragent_type?: string
+  cashbox?: number
+  email?: string | null
 }
 
 export interface Warehouse {
   id: number
   name: string
+  description?: string
+  type?: string
+  status?: boolean
 }
 
 export interface Paybox {
   id: number
   name: string
+  balance?: number
+  organization_id?: number | null
 }
 
 export interface Organization {
   id: number
-  name: string
+  short_name: string
+  full_name: string | null
+  work_name: string | null
+  type: string
 }
 
 export interface PriceType {
@@ -25,11 +36,18 @@ export interface PriceType {
   name: string
 }
 
+export interface NomenclaturePrice {
+  price_type_id: number
+  price: number
+}
+
 export interface Nomenclature {
   id: number
   name: string
-  price?: number
-  unit?: number
+  unit: number | null
+  unit_name?: string
+  prices: NomenclaturePrice[] | null
+  type?: string
 }
 
 export interface CartItem {
@@ -58,9 +76,6 @@ export interface SalePayload {
   }[]
   settings: Record<string, string>
   loyality_card_id?: number
-  // БАГ ИСПРАВЛЕН: добавлены price_type и comment в тип
-  price_type?: number
-  comment?: string
   warehouse: number
   contragent: number
   paybox: number

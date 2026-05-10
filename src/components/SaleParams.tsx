@@ -19,6 +19,10 @@ interface SaleParamsProps {
   onSelectPriceType: (id: number) => void
 }
 
+function getOrgName(org: Organization): string {
+  return org.short_name || org.full_name || org.work_name || `#${org.id}`
+}
+
 export function SaleParams({
   organizations,
   payboxes,
@@ -33,6 +37,11 @@ export function SaleParams({
   onSelectWarehouse,
   onSelectPriceType,
 }: SaleParamsProps) {
+  const orgLabel = selectedOrg ? getOrgName(organizations.find(o => o.id === selectedOrg)!) : undefined
+  const payboxLabel = selectedPaybox ? payboxes.find(p => p.id === selectedPaybox)?.name : undefined
+  const warehouseLabel = selectedWarehouse ? warehouses.find(w => w.id === selectedWarehouse)?.name : undefined
+  const priceTypeLabel = selectedPriceType ? priceTypes.find(p => p.id === selectedPriceType)?.name : undefined
+
   return (
     <Card>
       <CardHeader className="pb-3">
@@ -50,12 +59,14 @@ export function SaleParams({
             onValueChange={(v) => onSelectOrg(Number(v))}
           >
             <SelectTrigger>
-              <SelectValue placeholder="Выберите организацию" />
+              <SelectValue placeholder="Выберите организацию">
+                {orgLabel}
+              </SelectValue>
             </SelectTrigger>
             <SelectContent>
               {organizations.map((org) => (
                 <SelectItem key={org.id} value={org.id.toString()}>
-                  {org.name}
+                  {getOrgName(org)}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -69,7 +80,9 @@ export function SaleParams({
             onValueChange={(v) => onSelectPaybox(Number(v))}
           >
             <SelectTrigger>
-              <SelectValue placeholder="Выберите счёт" />
+              <SelectValue placeholder="Выберите счёт">
+                {payboxLabel}
+              </SelectValue>
             </SelectTrigger>
             <SelectContent>
               {payboxes.map((pb) => (
@@ -88,7 +101,9 @@ export function SaleParams({
             onValueChange={(v) => onSelectWarehouse(Number(v))}
           >
             <SelectTrigger>
-              <SelectValue placeholder="Выберите склад" />
+              <SelectValue placeholder="Выберите склад">
+                {warehouseLabel}
+              </SelectValue>
             </SelectTrigger>
             <SelectContent>
               {warehouses.map((wh) => (
@@ -107,7 +122,9 @@ export function SaleParams({
             onValueChange={(v) => onSelectPriceType(Number(v))}
           >
             <SelectTrigger>
-              <SelectValue placeholder="Выберите тип цены" />
+              <SelectValue placeholder="Выберите тип цены">
+                {priceTypeLabel}
+              </SelectValue>
             </SelectTrigger>
             <SelectContent>
               {priceTypes.map((pt) => (

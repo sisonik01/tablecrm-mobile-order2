@@ -82,10 +82,7 @@ function App() {
   const handleUpdateQuantity = useCallback((index: number, quantity: number) => {
     setCartItems((prev) => {
       const updated = [...prev]
-      const item = updated[index]
-      // БАГ ИСПРАВЛЕН: пересчитываем sum_discounted при изменении количества
-      const sumDiscounted = (item.price * quantity * item.discount) / 100
-      updated[index] = { ...item, quantity, sum_discounted: sumDiscounted }
+      updated[index] = { ...updated[index], quantity }
       return updated
     })
   }, [])
@@ -93,10 +90,7 @@ function App() {
   const handleUpdatePrice = useCallback((index: number, price: number) => {
     setCartItems((prev) => {
       const updated = [...prev]
-      const item = updated[index]
-      // БАГ ИСПРАВЛЕН: пересчитываем sum_discounted при изменении цены
-      const sumDiscounted = (price * item.quantity * item.discount) / 100
-      updated[index] = { ...item, price, sum_discounted: sumDiscounted }
+      updated[index] = { ...updated[index], price }
       return updated
     })
   }, [])
@@ -105,7 +99,6 @@ function App() {
     setCartItems((prev) => {
       const updated = [...prev]
       const item = updated[index]
-      // sum_discounted = абсолютная сумма скидки (не итог)
       const sumDiscounted = (item.price * item.quantity * discount) / 100
       updated[index] = { ...item, discount, sum_discounted: sumDiscounted }
       return updated
@@ -116,8 +109,7 @@ function App() {
     setCartItems((prev) => prev.filter((_, i) => i !== index))
   }, [])
 
-  // БАГ ИСПРАВЛЕН: buildPayload возвращает SalePayload (объект), не массив
-  const buildPayload = (conduct: boolean): SalePayload => {
+  const buildPayload = (conduct: boolean): SalePayload[] => {
     const total = cartItems.reduce((sum, item) => {
       return sum + (item.price * item.quantity - item.sum_discounted)
     }, 0)
@@ -125,10 +117,9 @@ function App() {
     const payload: SalePayload = {
       priority: 0,
       dated: Math.floor(Date.now() / 1000),
-      // БАГ ИСПРАВЛЕН: operation должна быть корректной строкой
-      operation: "sale",
-      tax_included: false,
-      tax_active: false,
+      operation: "Заказ",
+      tax_included: true,
+      tax_active: true,
       goods: cartItems.map((item) => ({
         price: item.price,
         quantity: item.quantity,
@@ -139,40 +130,29 @@ function App() {
       })),
       settings: {},
       warehouse: selectedWarehouse!,
-      // БАГ ИСПРАВЛЕН: contragent может быть null если клиент не выбран — теперь передаём 0 или реальный id
-      contragent: selectedClient?.id ?? 0,
+      contragent: selectedClient!.id,
       paybox: selectedPaybox!,
       organization: selectedOrg!,
       status: conduct,
       paid_rubles: total,
       paid_lt: 0,
-      comment: comment,
     }
 
-    if (selectedClient?.loyality_card_id) {
-      payload.loyality_card_id = selectedClient.loyality_card_id
-    }
-
-    if (selectedPriceType) {
-      payload.price_type = selectedPriceType
-    }
-
-    return payload
+    return [payload]
   }
 
   const handleCreateSale = async (conduct: boolean) => {
-    if (!selectedOrg || !selectedPaybox || !selectedWarehouse || cartItems.length === 0) {
+    if (!selectedClient || !selectedOrg || !selectedPaybox || !selectedWarehouse || cartItems.length === 0) {
       toast.error("Заполните все обязательные поля и добавьте товары")
       return
     }
     setSubmitting(true)
     try {
       const payload = buildPayload(conduct)
-      await createSale(token, payload, conduct)
+      await createSale(token, payload)
       toast.success(conduct ? "Продажа создана и проведена" : "Продажа создана")
       setCartItems([])
       setComment("")
-      setSelectedClient(null)
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Ошибка")
     } finally {
@@ -180,8 +160,7 @@ function App() {
     }
   }
 
-  // БАГ ИСПРАВЛЕН: клиент необязателен (contragent=0 допустим), убираем из обязательных
-  const isFormValid = selectedOrg && selectedPaybox && selectedWarehouse && cartItems.length > 0
+  const isFormValid = selectedClient && selectedOrg && selectedPaybox && selectedWarehouse && cartItems.length > 0
 
   return (
     <div className="min-h-screen bg-background">
@@ -205,7 +184,6 @@ function App() {
               token={token}
               selectedClient={selectedClient}
               onSelectClient={setSelectedClient}
-              onClearClient={() => setSelectedClient(null)}
             />
 
             <SaleParams
@@ -223,7 +201,7 @@ function App() {
               onSelectPriceType={setSelectedPriceType}
             />
 
-            <ProductSearch token={token} onAddToCart={handleAddToCart} priceTypeId={selectedPriceType} />
+            <ProductSearch token={token} onAddToCart={handleAddToCart} />
 
             <Cart
               items={cartItems}
